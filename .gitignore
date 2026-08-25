@@ -1,0 +1,11 @@
+# .NET
+bin/
+obj/
+
+# llaves de firma: JAMAS se versionan (dev las genera en el primer arranque)
+keys/
+*.key
+*.pub
+
+# secretos locales
+appsettings.Local.json
