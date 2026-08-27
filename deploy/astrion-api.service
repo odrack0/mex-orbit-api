@@ -1,0 +1,22 @@
+# /etc/systemd/system/astrion-api.service
+#
+# Nombre PROPIO, no reutilizado del legado: en este servidor conviven el
+# prototipo y v1, y dos proyectos mas que no son nuestros. Un servicio con el
+# nombre del legado seria un `restart` que tumba lo que no tocaba.
+[Unit]
+Description=Astrion API (v1)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/astrion/api
+ExecStart=/usr/bin/dotnet /opt/astrion/api/MexOrbit.Api.dll
+Restart=always
+RestartSec=5
+# 143 = 128+SIGTERM: la salida normal de un `systemctl stop`. Sin esto, cada
+# parada queda marcada como fallo y el log deja de servir para nada.
+SuccessExitStatus=0 143
+Environment=DOTNET_ENVIRONMENT=Production
+
+[Install]
+WantedBy=multi-user.target

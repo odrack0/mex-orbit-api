@@ -1,0 +1,12 @@
+{
+  "Urls": "http://127.0.0.1:5110",
+  "ConnectionStrings": {
+    "Default": "Server=127.0.0.1;Port=3306;Database=astrion;User=astrion;Password=CAMBIAR;SslMode=Disabled;AllowPublicKeyRetrieval=true"
+  },
+  "Auth": {
+    "_KeysDir": "ABSOLUTA y FUERA de /opt/astrion/api a proposito: ahi es donde publica dotnet, y un redespliegue que se lleve por delante el par de claves invalidaria todos los tickets sin avisar. El game server verifica con la publica de aqui.",
+    "KeysDir": "/var/lib/astrion/keys",
+    "_GameHost": "URL COMPLETA, con /ws: el cliente la usa tal cual, sin componer nada. El puerto es el 443 de nginx, no el 5210 interno.",
+    "GameHost": "wss://astrion-gs.turname.mx/ws"
+  }
+}
