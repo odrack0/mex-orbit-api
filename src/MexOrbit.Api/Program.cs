@@ -133,10 +133,19 @@ app.MapPost("/v1/auth/register", async (RegisterRequest req) =>
         return Results.BadRequest(new { error = "datos invalidos" });
     try
     {
+        // La cuenta y su equipo inicial van en UNA transaccion. Antes esto
+        // insertaba solo la fila de `account`, y una cuenta sin nave entra al
+        // juego y rebota con "cuenta sin nave" — invisible en dev, porque las
+        // cuentas de dev nacen por el sembrador, que si la crea. Con registro
+        // abierto cada tester se llevaba ese rebote.
+        await db.OpenAsync();
+        await using var tx = await db.BeginTransactionAsync();
         var id = await db.ExecuteScalarAsync<long>(
             @"INSERT INTO account (username, email, password_hash, pilot_name, faction_id, status)
               VALUES (@u, @e, @h, @p, 1, 'ACTIVE'); SELECT LAST_INSERT_ID();",
-            new { u = req.Username, e = req.Email, h = PasswordHasher.Hash(req.Password), p = req.PilotName });
+            new { u = req.Username, e = req.Email, h = PasswordHasher.Hash(req.Password), p = req.PilotName }, tx);
+        await Seeder.DotarPilotoAsync(db, id, tx);
+        await tx.CommitAsync();
         return Results.Ok(new { account_id = id });
     }
     catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)

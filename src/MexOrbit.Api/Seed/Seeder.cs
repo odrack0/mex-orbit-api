@@ -18,24 +18,16 @@ public static class Seeder
         Console.WriteLine("Semillas listas: odrack y testbot (password de dev: " + defaultPassword + ")");
     }
 
-    private static async Task SeedAccountAsync(MySqlConnection db, string username, string email,
-        string pilotName, string password)
+    /// <summary>Todo lo que necesita una cuenta RECIEN CREADA para poder jugar:
+    /// nave, estado en el mapa, cartera y equipo.
+    ///
+    /// Es publico y esta aqui porque hay DOS puertas de entrada —las semillas de
+    /// desarrollo y el registro publico— y solo esto estaba en una. El registro
+    /// insertaba la fila de `account` y nada mas, asi que una cuenta nueva
+    /// entraba al juego y rebotaba con "cuenta sin nave". En dev no se veia
+    /// nunca: las dos cuentas de dev nacen por aqui.</summary>
+    public static async Task DotarPilotoAsync(MySqlConnection db, long accountId, MySqlTransaction tx)
     {
-        var existing = await db.QuerySingleOrDefaultAsync<long?>(
-            "SELECT id FROM account WHERE username = @username", new { username });
-        if (existing is not null)
-        {
-            Console.WriteLine($"  {username}: ya existe (id {existing}), sin cambios");
-            return;
-        }
-
-        await using var tx = await db.BeginTransactionAsync();
-        var accountId = await db.ExecuteScalarAsync<long>(
-            @"INSERT INTO account (username, email, password_hash, pilot_name, faction_id, status)
-              VALUES (@username, @email, @hash, @pilotName, 1, 'ACTIVE');
-              SELECT LAST_INSERT_ID();",
-            new { username, email, hash = PasswordHasher.Hash(password), pilotName }, tx);
-
         // nave inicial: Phoenix activa
         await db.ExecuteAsync(
             @"INSERT INTO player_ship (account_id, ship_catalog_id, is_active)
@@ -71,6 +63,29 @@ public static class Seeder
                   VALUES (@accountId, 1, @slotKind, 0, @itemId);",
                 new { accountId, slotKind, itemId }, tx);
         }
+
+    }
+
+
+    private static async Task SeedAccountAsync(MySqlConnection db, string username, string email,
+        string pilotName, string password)
+    {
+        var existing = await db.QuerySingleOrDefaultAsync<long?>(
+            "SELECT id FROM account WHERE username = @username", new { username });
+        if (existing is not null)
+        {
+            Console.WriteLine($"  {username}: ya existe (id {existing}), sin cambios");
+            return;
+        }
+
+        await using var tx = await db.BeginTransactionAsync();
+        var accountId = await db.ExecuteScalarAsync<long>(
+            @"INSERT INTO account (username, email, password_hash, pilot_name, faction_id, status)
+              VALUES (@username, @email, @hash, @pilotName, 1, 'ACTIVE');
+              SELECT LAST_INSERT_ID();",
+            new { username, email, hash = PasswordHasher.Hash(password), pilotName }, tx);
+
+        await DotarPilotoAsync(db, accountId, tx);
 
         await tx.CommitAsync();
         Console.WriteLine($"  {username}: creada (id {accountId}) con Phoenix equipada en 1-1");
